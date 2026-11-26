@@ -1,0 +1,89 @@
+#include <iostream>
+#include <fstream>
+#include <cstring>
+
+using namespace std;
+
+// Довільна структура для запису у бінарний файл
+struct Product
+{
+    char name[30]; // назва товару (фіксований масив символів для бінарного запису)
+    int quantity;  // кількість на складі
+    double price;  // ціна за одиницю
+};
+
+// Перевантажений оператор << для зручного виводу вмісту структури (як у прикладі 3.34)
+ostream& operator<<(ostream& s, const Product& p)
+{
+    return s << "Назва: " << p.name
+             << " | Кількість: " << p.quantity
+             << " | Ціна: " << p.price << " грн";
+}
+
+int main()
+{
+    // 1. Створення екземплярів структури
+    Product p1 = {"Монітор", 5, 6500.0};
+    Product p2 = {"Клавіатура", 12, 850.5};
+    Product p3 = {"Миша", 20, 450.0};
+    Product p4 = {"Клавіатура", 4, 1450.0};
+
+    // 2. Запис екземплярів у бінарний файл
+    ofstream ofile("products.dat", ios::binary);
+    if (!ofile)
+    {
+        cout << "Помилка відкриття файлу для запису!" << endl;
+        return 1;
+    }
+
+    ofile.write((char*)&p1, sizeof(Product));
+    ofile.write((char*)&p2, sizeof(Product));
+    ofile.write((char*)&p3, sizeof(Product));
+    ofile.write((char*)&p4, sizeof(Product));
+    ofile.close(); // закрити файл після запису
+
+    // 3. Читання з файлу та пошук екземплярів із заданими значеннями полів
+    ifstream ifile("products.dat", ios::binary);
+    if (!ifile)
+    {
+        cout << "Помилка відкриття файлу для читання!" << endl;
+        return 1;
+    }
+
+    Product temp; // тимчасова змінна для зчитування записів
+
+    cout << "=== Пошук товарів з назвою \"Клавіатура\" ===" << endl;
+    while (ifile.read((char*)&temp, sizeof(Product)))
+    {
+        if (strcmp(temp.name, "Клавіатура") == 0)
+        {
+            cout << temp << endl;
+        }
+    }
+
+    // Повертаємо вказівник читання на початок файлу для другого критерію пошуку
+    ifile.clear();
+    ifile.seekg(0, ios::beg);
+
+    cout << "\n=== Пошук товарів дорожчих за 1000 грн ===" << endl;
+    while (ifile.read((char*)&temp, sizeof(Product)))
+    {
+        if (temp.price > 1000.0)
+        {
+            cout << temp << endl;
+        }
+    }
+
+    // 4. Прямий доступ до конкретного (третього) запису за допомогою seekg (як у прикладі 3.34)
+    ifile.clear();
+    ifile.seekg(sizeof(Product) * 2, ios::beg); // зміщення на 2 структури (індекс 2 -> 3-й запис)
+    if (ifile.read((char*)&temp, sizeof(Product)))
+    {
+        cout << "\n=== Третій запис у файлі (прямий доступ seekg) ===" << endl;
+        cout << temp << endl;
+    }
+
+    ifile.close(); // закрити файл
+
+    return 0;
+}
